@@ -20,7 +20,7 @@ type Config struct {
 	ModelPath string
 	// ModelURL is the download URL when ModelPath does not exist.
 	ModelURL string
-	// Threshold is the combined NSFW score (hentai+porn+sexy) to reject. Default 0.8.
+	// Threshold is the combined NSFW score (hentai+porn+sexy) to reject. Default 0.6.
 	Threshold float32
 	// FormField is the multipart form field containing the image. Default "file".
 	FormField string
@@ -36,7 +36,7 @@ type Config struct {
 var DefaultConfig = Config{
 	ModelPath:  "model.onnx",
 	ModelURL:   "https://github.com/iola1999/nsfw-detect-onnx/releases/download/v1.0.0/model.onnx",
-	Threshold:  0.8,
+	Threshold:  0.6,
 	FormField:  "file",
 	AddHeaders: true,
 }

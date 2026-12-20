@@ -5,6 +5,7 @@ package nsfwfiber
 import (
 	"image"
 	"image/color"
+	_ "image/jpeg"
 	"os"
 	"testing"
 )
@@ -15,29 +16,6 @@ import (
 //
 // Run: go test -tags integration -race -v ./...
 
-func TestDetector_neutralImage(t *testing.T) {
-	requireORT(t)
-	requireModel(t)
-
-	det, err := NewDetector("model.onnx")
-	if err != nil {
-		t.Fatalf("NewDetector: %v", err)
-	}
-	defer det.Close()
-
-	img := solidImage(64, 64, color.RGBA{R: 120, G: 180, B: 220, A: 255})
-	scores, err := det.Predict(img)
-	if err != nil {
-		t.Fatalf("Predict: %v", err)
-	}
-	t.Logf("scores: drawings=%.4f hentai=%.4f neutral=%.4f porn=%.4f sexy=%.4f nsfw=%.4f",
-		scores.Drawings, scores.Hentai, scores.Neutral, scores.Porn, scores.Sexy, scores.NSFWScore())
-
-	// A solid-colour image should not score as highly explicit content.
-	if scores.NSFWScore() >= 0.5 {
-		t.Errorf("expected NSFWScore < 0.5 for a solid-colour image, got %.4f", scores.NSFWScore())
-	}
-}
 
 func TestDetector_closeTwice(t *testing.T) {
 	requireORT(t)
@@ -68,6 +46,52 @@ func TestDetector_predictAfterClose(t *testing.T) {
 	}
 }
 
+func TestDetector_realImage_eye(t *testing.T) {
+	requireORT(t)
+	requireModel(t)
+
+	det, err := NewDetector("model.onnx")
+	if err != nil {
+		t.Fatalf("NewDetector: %v", err)
+	}
+	defer det.Close()
+
+	img := loadImage(t, "eye.jpg")
+	scores, err := det.Predict(img)
+	if err != nil {
+		t.Fatalf("Predict: %v", err)
+	}
+	t.Logf("eye.jpg: drawings=%.4f hentai=%.4f neutral=%.4f porn=%.4f sexy=%.4f nsfw=%.4f",
+		scores.Drawings, scores.Hentai, scores.Neutral, scores.Porn, scores.Sexy, scores.NSFWScore())
+
+	if scores.NSFWScore() >= 0.5 {
+		t.Errorf("expected NSFWScore < 0.5 for eye.jpg, got %.4f", scores.NSFWScore())
+	}
+}
+
+func TestDetector_realImage_bird(t *testing.T) {
+	requireORT(t)
+	requireModel(t)
+
+	det, err := NewDetector("model.onnx")
+	if err != nil {
+		t.Fatalf("NewDetector: %v", err)
+	}
+	defer det.Close()
+
+	img := loadImage(t, "bird.jpg")
+	scores, err := det.Predict(img)
+	if err != nil {
+		t.Fatalf("Predict: %v", err)
+	}
+	t.Logf("bird.jpg: drawings=%.4f hentai=%.4f neutral=%.4f porn=%.4f sexy=%.4f nsfw=%.4f",
+		scores.Drawings, scores.Hentai, scores.Neutral, scores.Porn, scores.Sexy, scores.NSFWScore())
+
+	if scores.NSFWScore() >= 0.5 {
+		t.Errorf("expected NSFWScore < 0.5 for bird.jpg, got %.4f", scores.NSFWScore())
+	}
+}
+
 // --- helpers ---
 
 func requireORT(t *testing.T) {
@@ -94,6 +118,23 @@ func solidImage(w, h int, c color.RGBA) image.Image {
 		for x := 0; x < w; x++ {
 			img.Set(x, y, c)
 		}
+	}
+	return img
+}
+
+func loadImage(t *testing.T, path string) image.Image {
+	t.Helper()
+	if _, err := os.Stat(path); err != nil {
+		t.Skipf("%s not found: provide the file to run this test", path)
+	}
+	f, err := os.Open(path)
+	if err != nil {
+		t.Fatalf("open %s: %v", path, err)
+	}
+	defer f.Close()
+	img, _, err := image.Decode(f)
+	if err != nil {
+		t.Fatalf("decode %s: %v", path, err)
 	}
 	return img
 }
