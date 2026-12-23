@@ -11,7 +11,7 @@ import (
 	_ "image/png"
 	"sync"
 
-	"github.com/gofiber/fiber/v2"
+	"github.com/gofiber/fiber/v3"
 )
 
 // Config configures the NSFW detection middleware.
@@ -29,7 +29,7 @@ type Config struct {
 	// Predictor overrides the default ONNX Detector. Useful for testing.
 	Predictor Predictor
 	// Next skips the middleware when it returns true.
-	Next func(*fiber.Ctx) bool
+	Next func(fiber.Ctx) bool
 }
 
 // DefaultConfig is the default Config.
@@ -106,7 +106,7 @@ func New(cfg ...Config) fiber.Handler {
 		return det, nil
 	}
 
-	return func(ctx *fiber.Ctx) error {
+	return func(ctx fiber.Ctx) error {
 		if c.Next != nil && c.Next(ctx) {
 			return ctx.Next()
 		}

@@ -15,7 +15,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/gofiber/fiber/v2"
+	"github.com/gofiber/fiber/v3"
 )
 
 // stubPredictor is an injected Predictor for unit tests.
@@ -65,8 +65,8 @@ func makeMultipartReq(t *testing.T, field, filename, ct string, body io.Reader) 
 
 // newApp wraps New(cfg) in a minimal Fiber app for testing.
 func newApp(cfg Config) *fiber.App {
-	app := fiber.New(fiber.Config{DisableStartupMessage: true})
-	app.Post("/upload", New(cfg), func(c *fiber.Ctx) error {
+	app := fiber.New()
+	app.Post("/upload", New(cfg), func(c fiber.Ctx) error {
 		return c.SendStatus(fiber.StatusOK)
 	})
 	return app
@@ -213,7 +213,7 @@ func TestMiddleware_nextSkip_bypassesDetection(t *testing.T) {
 		Predictor:  stub,
 		AddHeaders: false,
 		Threshold:  0.8,
-		Next:       func(*fiber.Ctx) bool { return true },
+		Next:       func(fiber.Ctx) bool { return true },
 	})
 
 	req := makeMultipartReq(t, "file", "img.png", "image/png", makePNG(t))
